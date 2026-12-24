@@ -1,6 +1,7 @@
 <script lang="ts">
 import { defineComponent, ref, onMounted, nextTick } from 'vue';
-import { sendMessage, getHistory, ChatMessage, ChatMessageDTO } from '../services/api';
+import { sendMessage, getHistory } from '../services/api';
+import type { ChatMessage, ChatMessageDTO } from '../services/api';
 
 export default defineComponent({
   setup() {
