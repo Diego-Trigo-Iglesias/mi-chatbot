@@ -1,51 +1,59 @@
 <script lang="ts">
 import { defineComponent, ref, onMounted, nextTick } from 'vue';
+import { isAxiosError } from 'axios';
 import { sendMessage, getHistory } from '../services/api';
-import type { ChatMessage, ChatMessageDTO } from '../services/api';
+import type { ChatMessage } from '../services/api';
+import { getUserId } from '../services/userId';
 
 export default defineComponent({
   setup() {
-    const userId = 'admin';
+    const userId = getUserId();
     const messages = ref<ChatMessage[]>([]);
     const input = ref('');
     const sending = ref(false);
     const messagesContainer = ref<HTMLElement>();
 
+    const addMessage = (message: string, fromUser: boolean) => {
+      messages.value.push({
+        id: Date.now() + Math.random(),
+        userId,
+        message,
+        fromUser,
+        timestamp: new Date().toISOString(),
+      });
+    };
+
     const loadHistory = async () => {
-      const res = await getHistory(userId);
-      messages.value = res.data;
+      try {
+        const res = await getHistory(userId);
+        messages.value = res.data;
+      } catch {
+        addMessage('No se ha podido cargar el historial. ¿Está arrancado el backend?', false);
+      }
       scrollToBottom();
     };
 
     const handleSend = async () => {
-      if (!input.value.trim()) return;
+      const message = input.value.trim();
+      if (!message || sending.value) return;
       sending.value = true;
-      const dto: ChatMessageDTO = { userId, message: input.value };
-      // mostramos localmente
-      messages.value.push({
-        id: Date.now(),
-        userId,
-        message: input.value,
-        fromUser: true,
-        timestamp: new Date().toISOString(),
-      });
+      input.value = '';
+      addMessage(message, true); // Se muestra sin esperar al backend
       scrollToBottom();
-      // enviamos al backend
       try {
-        const res = await sendMessage(dto);
+        const res = await sendMessage({ userId, message });
         messages.value.push(res.data);
       } catch (e) {
-        messages.value.push({
-          id: Date.now() + 1,
-          userId,
-          message: 'Ha ocurrido un error, inténtalo de nuevo.',
-          fromUser: false,
-          timestamp: new Date().toISOString(),
-        });
+        addMessage(
+          isAxiosError(e) && e.response?.status === 429
+            ? 'Se ha alcanzado el límite de mensajes. Espera un poco antes de seguir.'
+            : 'Ha ocurrido un error, inténtalo de nuevo.',
+          false,
+        );
+      } finally {
+        sending.value = false;
+        scrollToBottom();
       }
-      input.value = '';
-      sending.value = false;
-      scrollToBottom();
     };
 
     const scrollToBottom = () => {
@@ -87,9 +95,9 @@ export default defineComponent({
         v-model="input"
         type="text"
         placeholder="Escribe un mensaje..."
-        @keyup.enter="handleSend"
+        maxlength="2000"
       />
-      <button type="submit" :disabled="sending">
+      <button type="submit" aria-label="Enviar" :disabled="sending">
         <svg viewBox="0 0 24 24" class="send-icon">
           <path
             d="M2 21l21-9L2 3v7l15 2-15 2v7z"
