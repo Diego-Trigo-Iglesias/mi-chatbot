@@ -12,6 +12,8 @@ public class ChatMessage {
 
     private String userId;
 
+    // Sin longitud explícita serían 255 caracteres, y las respuestas del bot suelen pasar de ahí.
+    @Column(length = 20_000)
     private String message;
 
     private boolean fromUser;
