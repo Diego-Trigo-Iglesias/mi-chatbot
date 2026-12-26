@@ -12,6 +12,10 @@ updates:
       day: "monday"
       time: "04:00"
       timezone: "Europe/Madrid"
+    ignore:
+      # vue-tsc todavía no funciona con TypeScript 7 (falla el build). Quitar cuando lo admita.
+      - dependency-name: "typescript"
+        versions: [">=7"]
   - package-ecosystem: "maven"
     directory: "/chatbot-backend/chatbot-backend"
     schedule:
