@@ -1,0 +1,7 @@
+# IDE
+.idea/
+*.iml
+
+# Variables locales
+.env
+.env.local
