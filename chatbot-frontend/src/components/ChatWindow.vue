@@ -80,13 +80,13 @@ export default defineComponent({
     <div class="header">
       <h2>ChatBot</h2>
     </div>
-    <div class="messages" ref="messagesContainer">
+    <div class="messages" ref="messagesContainer" aria-live="polite">
       <div
         v-for="msg in messages"
         :key="msg.id"
         :class="['bubble', msg.fromUser ? 'bubble-out' : 'bubble-in']"
       >
-        {{ msg.message }}
+        <span class="text">{{ msg.message }}</span>
         <span class="timestamp">{{ formatTime(msg.timestamp) }}</span>
       </div>
     </div>
@@ -134,6 +134,14 @@ export default defineComponent({
   padding: 12px;
   background: #ece5dd;
   overflow-y: auto;
+  /* Sin flex, el align-self de las burbujas no hace nada y todas quedan a la izquierda. */
+  display: flex;
+  flex-direction: column;
+}
+
+.text {
+  white-space: pre-wrap; /* las respuestas traen listas y párrafos */
+  overflow-wrap: anywhere;
 }
 
 .bubble {
